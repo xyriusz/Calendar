@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>CALENDAR</title>
+  <meta name="theme-color" content="#f4f5f7" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="CALENDAR" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <style>
+    :root{
+      --bg:#f4f5f7;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --accent:#2563eb;
+
+      --black:#000000;
+      --dark-red:#9f1616;
+      --rose:#efb5c4;
+      --dark-rose:#f05ca8;
+      --dark-blue:#1023b5;
+      --light-green:#8be28b;
+      --light-blue:#a9d7e4;
+      --reset-beige:#f5f0e6;
+    }
+
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    body{max-width:430px;margin:0 auto;min-height:100vh;padding-bottom:86px}
+    .app-header{
+      position:sticky;top:0;z-index:10;
+      background:rgba(244,245,247,.92);
+      backdrop-filter: blur(10px);
+      padding:16px 16px 10px;
+      border-bottom:1px solid rgba(229,231,235,.8);
+    }
+    .title{font-size:24px;font-weight:700;margin:0 0 4px}
+    .subtitle{font-size:13px;color:var(--muted)}
+    .screen{padding:14px 14px 24px}
+    .card{
+      background:var(--card);
+      border-radius:22px;
+      padding:16px;
+      box-shadow:0 4px 18px rgba(0,0,0,.06);
+      margin-bottom:14px;
+    }
+    .hero{
+      background:linear-gradient(135deg, #ffffff 0%, #eef4ff 100%);
+      border:1px solid #dbe7ff;
+    }
+    .eyebrow{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+    .hero-main{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+    .hero-day{font-size:34px;font-weight:800;line-height:1}
+    .hero-phase{font-size:17px;font-weight:700;margin-top:4px}
+    .pill{
+      display:inline-flex;align-items:center;gap:6px;
+      border-radius:999px;padding:7px 11px;
+      font-size:12px;font-weight:700;background:#eef2ff;color:#1d4ed8;
+      white-space:nowrap;
+    }
+    .hero-note{margin-top:12px;font-size:14px;color:#374151}
+    .stats{
+      display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px
+    }
+    .stat{
+      background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px
+    }
+    .stat-label{font-size:12px;color:var(--muted);margin-bottom:4px}
+    .stat-value{font-size:15px;font-weight:700}
+    .section-title{
+      font-size:16px;font-weight:700;margin:0 0 10px
+    }
+    .week-strip{
+      display:grid;grid-template-columns:repeat(7,1fr);gap:8px
+    }
+    .day-chip{
+      border-radius:18px;padding:10px 4px;text-align:center;border:1px solid var(--line);
+      background:#fff;min-height:78px;display:flex;flex-direction:column;justify-content:center
+    }
+    .day-chip.active{
+      border:2px solid var(--accent);
+      transform:translateY(-1px);
+    }
+    .day-name{font-size:11px;color:var(--muted);margin-bottom:6px}
+    .day-num{font-size:17px;font-weight:700;margin-bottom:7px}
+    .dot{
+      width:14px;height:14px;border-radius:50%;margin:0 auto;border:1px solid rgba(0,0,0,.12)
+    }
+    .timeline-bar{
+      position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:8px
+    }
+    .phase-segment{
+      border-radius:18px;padding:12px 10px;text-align:center;border:1px solid var(--line);background:#fafafa
+    }
+    .phase-segment.active{outline:2px solid var(--accent);background:#eef4ff}
+    .phase-name{font-size:13px;font-weight:700;margin-bottom:4px}
+    .phase-days{font-size:11px;color:var(--muted)}
+    .detail-list{display:grid;gap:10px}
+    .detail-row{
+      display:flex;justify-content:space-between;gap:12px;align-items:center;
+      padding:10px 0;border-bottom:1px solid var(--line)
+    }
+    .detail-row:last-child{border-bottom:none;padding-bottom:0}
+    .detail-label{font-size:13px;color:var(--muted)}
+    .detail-value{font-size:14px;font-weight:700;text-align:right}
+    .actions{
+      display:grid;grid-template-columns:1fr 1fr;gap:10px
+    }
+    button{
+      border:none;border-radius:16px;padding:14px 12px;font-size:14px;font-weight:700;cursor:pointer
+    }
+    .primary{background:#111827;color:#fff}
+    .secondary{background:#eef2f7;color:#111827}
+    .calendar-grid{
+      display:grid;grid-template-columns:repeat(7,1fr);gap:7px
+    }
+    .cal-head{
+      text-align:center;font-size:11px;color:var(--muted);font-weight:700;padding-bottom:4px
+    }
+    .cal-day{
+      aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:16px;
+      background:#fff;border:1px solid var(--line);font-size:14px;font-weight:700;
+      position:relative;flex-direction:column;gap:4px
+    }
+    .today-spark{
+      position:absolute;
+      bottom:4px;
+      left:50%;
+      transform:translateX(-50%) translateY(4px);
+      font-size:12px;
+      line-height:1;
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .28s ease, transform .28s ease;
+      filter:drop-shadow(0 1px 3px rgba(239,68,68,.45));
+    }
+    .cal-day.today.show-today-label .today-spark{
+      opacity:1;
+      transform:translateX(-50%) translateY(0);
+      animation:sparkFade 1.2s ease;
+    }
+    @keyframes sparkFade{
+      0%{opacity:0; transform:translateX(-50%) translateY(6px) scale(.85);}
+      30%{opacity:1; transform:translateX(-50%) translateY(0) scale(1);}
+      100%{opacity:1; transform:translateX(-50%) translateY(0) scale(1);}
+    }
+    .moon-icon{
+      position:absolute;top:6px;right:6px;font-size:11px;line-height:1;opacity:.95
+    }
+    .day-number{
+      margin-top:10px
+    }
+    .cal-day.empty{background:transparent;border:none}
+    .cal-day.selected{outline:none}
+    .cal-day.starting-day{
+      outline:2px solid #d1d5db;
+      outline-offset:2px;
+    }
+    .cal-day.today{
+      position:relative;
+      z-index:1;
+      animation: glowPulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes glowPulse{
+      0%{ box-shadow:0 0 0 2px rgba(239,68,68,.35), 0 0 0 0 rgba(239,68,68,.18); }
+      50%{ box-shadow:0 0 0 2px rgba(239,68,68,.85), 0 0 18px 6px rgba(239,68,68,.35); }
+      100%{ box-shadow:0 0 0 2px rgba(239,68,68,.35), 0 0 0 0 rgba(239,68,68,.18); }
+    }
+    .legend{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .legend-item{
+      display:flex;align-items:center;gap:8px;font-size:12px;color:#374151;background:#fafafa;
+      border-radius:14px;padding:9px 10px;border:1px solid var(--line)
+    }
+    .legend-swatch{
+      width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.15);flex:none
+    }
+    .bottom-nav{
+      position:fixed;left:50%;transform:translateX(-50%);
+      bottom:0;width:min(430px,100%);background:rgba(255,255,255,.96);backdrop-filter: blur(10px);
+      border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px 10px
+    }
+    .nav-btn{
+      background:none;border:none;padding:8px 4px;border-radius:14px;color:var(--muted);font-size:11px
+    }
+    .nav-btn.active{background:#eef4ff;color:#1d4ed8;font-weight:700}
+    .nav-icon{display:block;font-size:18px;margin-bottom:4px}
+    .settings-box label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    .settings-box input{
+      width:100%;padding:12px;border:1px solid var(--line);border-radius:14px;font-size:14px
+    }
+    .small-note{font-size:12px;color:var(--muted);margin-top:8px}
+
+    .phase-accordion{display:grid;gap:10px}
+    .phase-accordion-item{
+      border:1px solid var(--line);
+      border-radius:18px;
+      background:#fafafa;
+      overflow:hidden;
+    }
+    .phase-accordion-button{
+      width:100%;
+      text-align:left;
+      background:none;
+      border:none;
+      padding:14px 16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      font-size:14px;
+      font-weight:700;
+      color:var(--text);
+      cursor:pointer;
+    }
+    .phase-accordion-button .phase-meta{
+      display:flex;
+      flex-direction:column;
+      gap:3px;
+    }
+    .phase-accordion-button .phase-sub{
+      font-size:12px;
+      color:var(--muted);
+      font-weight:400;
+    }
+    .phase-accordion-button .chev{
+      font-size:16px;
+      color:var(--muted);
+      transition:transform .2s ease;
+    }
+    .phase-accordion-item.open .chev{transform:rotate(180deg)}
+    .phase-accordion-content{
+      display:none;
+      padding:0 16px 16px;
+      font-size:14px;
+    }
+    .phase-accordion-item.open .phase-accordion-content{display:block}
+    .phase-summary{
+      font-size:14px;
+      color:#374151;
+      margin:0 0 12px;
+    }
+    .tip-group{
+      display:grid;
+      gap:8px;
+    }
+    .tip-row{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      padding:9px 0;
+      border-top:1px solid var(--line);
+    }
+    .tip-row:first-child{border-top:none}
+    .tip-label{
+      font-size:13px;
+      color:var(--muted);
+      min-width:72px;
+    }
+    .tip-value{
+      font-size:13px;
+      font-weight:700;
+      text-align:right;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app-header">
+    <div class="title">CALENDAR</div>
+    <div class="subtitle">Mobile-style version of your calendar · start date set to 2 April 2026</div>
+  </div>
+
+  <div id="screen-home" class="screen"></div>
+  <div id="screen-calendar" class="screen" style="display:none"></div>
+  <div id="screen-insights" class="screen" style="display:none"></div>
+  <div id="screen-settings" class="screen" style="display:none"></div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-screen="home"><span class="nav-icon">⌂</span>Home</button>
+    <button class="nav-btn" data-screen="calendar"><span class="nav-icon">◫</span>Calendar</button>
+    <button class="nav-btn" data-screen="insights"><span class="nav-icon">◔</span>Insights</button>
+    <button class="nav-btn" data-screen="settings"><span class="nav-icon">⚙</span>Settings</button>
+  </nav>
+
+  <script>
+    let startDate = new Date(2026, 3, 2); // April 2, 2026
+    let selectedDate = new Date();
+
+    function getStartDateKey(){
+      const y = startDate.getFullYear();
+      const m = String(startDate.getMonth() + 1).padStart(2, "0");
+      const d = String(startDate.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function setStartDateFromKey(key){
+      if(!key) return false;
+      const parts = key.split("-").map(Number);
+      if(parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return false;
+      startDate = new Date(parts[0], parts[1] - 1, parts[2]);
+      return true;
+    }
+
+    function saveStartDate(){
+      try {
+        localStorage.setItem("calendarStartDate", getStartDateKey());
+      } catch(e) {}
+    }
+
+    function loadStartDate(){
+      try {
+        const saved = localStorage.getItem("calendarStartDate");
+        setStartDateFromKey(saved);
+      } catch(e) {}
+    }
+
+    const pattern = [
+      { label: "Starting", color: "#000000", text: "#ffffff", detail: "starting" },
+      { label: "Not feeling good", color: "#9f1616", text: "#ffffff", detail: "not feeling good" },
+      { label: "Reset", color: "#f5f0e6", text: "#111111", detail: "easy recovery · be positive · not overwhelming" },
+      { label: "Reset", color: "#f5f0e6", text: "#111111", detail: "easy recovery · be positive · not overwhelming" },
+      { label: "Reset", color: "#f5f0e6", text: "#111111", detail: "easy recovery · be positive · not overwhelming" },
+      { label: "Reset", color: "#f5f0e6", text: "#111111", detail: "easy recovery · be positive · not overwhelming" },
+      { label: "Reset", color: "#f5f0e6", text: "#111111", detail: "easy recovery · be positive · not overwhelming" },
+      { label: "Reset", color: "#f5f0e6", text: "#111111", detail: "easy recovery · be positive · not overwhelming" },
+      { label: "Libido high", color: "#efb5c4", text: "#111111", detail: "libido high" },
+      { label: "Libido high", color: "#efb5c4", text: "#111111", detail: "libido high" },
+      { label: "Libido high", color: "#efb5c4", text: "#111111", detail: "libido high" },
+      { label: "Going out, having fun", color: "#f05ca8", text: "#111111", detail: "going out, having fun" },
+      { label: "Libido high", color: "#efb5c4", text: "#111111", detail: "libido high" },
+      { label: "Libido high", color: "#efb5c4", text: "#111111", detail: "libido high" },
+      { label: "Libido high", color: "#efb5c4", text: "#111111", detail: "libido high" },
+      { label: "Hide", color: "#1023b5", text: "#ffffff", detail: "hide" },
+      { label: "Foot massage, cariños", color: "#8be28b", text: "#111111", detail: "foot massage, cariños" },
+      { label: "Foot massage, cariños", color: "#8be28b", text: "#111111", detail: "foot massage, cariños" },
+      { label: "It's coming", color: "#a9d7e4", text: "#111111", detail: "it's coming" },
+      { label: "It's coming", color: "#a9d7e4", text: "#111111", detail: "it's coming" },
+      { label: "It's coming", color: "#a9d7e4", text: "#111111", detail: "it's coming" },
+      { label: "It's coming", color: "#a9d7e4", text: "#111111", detail: "it's coming" },
+      { label: "It's coming", color: "#a9d7e4", text: "#111111", detail: "it's coming" },
+      { label: "It's coming", color: "#a9d7e4", text: "#111111", detail: "it's coming" },
+      { label: "It's coming", color: "#a9d7e4", text: "#111111", detail: "it's coming" },
+      { label: "It's coming", color: "#a9d7e4", text: "#111111", detail: "it's coming" },
+      { label: "It's coming", color: "#a9d7e4", text: "#111111", detail: "it's coming" },
+      { label: "It's coming", color: "#a9d7e4", text: "#111111", detail: "it's coming" }
+    ];
+
+    const legendItems = [
+      { label: "Black", desc: "starting", color: "#000000" },
+      { label: "Dark red", desc: "not feeling good", color: "#9f1616" },
+      { label: "Reset", desc: "easy recovery · be positive · not overwhelming", color: "#f5f0e6" },
+      { label: "Rose", desc: "libido high", color: "#efb5c4" },
+      { label: "Dark rose", desc: "going out, having fun", color: "#f05ca8" },
+      { label: "Dark blue", desc: "hide", color: "#1023b5" },
+      { label: "Light green", desc: "foot massage, cariños", color: "#8be28b" },
+      { label: "Light blue", desc: "it's coming", color: "#a9d7e4" }
+    ];
+
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const dayNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+    function normalize(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function sameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+    function addDays(date, n){ const d = new Date(date); d.setDate(d.getDate()+n); return d; }
+    function dateDiffDays(a,b){ return Math.round((normalize(a)-normalize(b))/(1000*60*60*24)); }
+
+    function getCycleIndex(date){
+      const diff = dateDiffDays(date, startDate);
+      return ((diff % 28) + 28) % 28;
+    }
+
+    function getCycleData(date){
+      const idx = getCycleIndex(date);
+      const entry = pattern[idx];
+      const dayNum = idx + 1;
+      let phase = "Luteal";
+      if(dayNum >=1 && dayNum <=5) phase = "Menstrual";
+      else if(dayNum >=6 && dayNum <=13) phase = "Follicular";
+      else if(dayNum >=14 && dayNum <=15) phase = "Ovulation";
+      else phase = "Luteal";
+
+      return {
+        cycleDay: dayNum,
+        phase,
+        entry,
+        daysUntilNextStart: (28 - idx) % 28,
+      };
+    }
+
+    function phaseInfo(phase){
+      if(phase === "Menstrual") return "Low energy · mood swings · physical symptoms";
+      if(phase === "Follicular") return "High energy · increased happiness";
+      if(phase === "Ovulation") return "High energy · confidence";
+      return "Mood swings · cravings · physical symptoms";
+    }
+
+    function fmtDate(date){
+      return `${date.getDate()} ${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+    }
+
+    function buildHome(){
+      const data = getCycleData(selectedDate);
+      const entry = data.entry;
+      const upcomingStart = addDays(selectedDate, data.daysUntilNextStart === 0 ? 28 : data.daysUntilNextStart);
+
+      const weekStart = addDays(selectedDate, -selectedDate.getDay());
+
+      let weekHtml = "";
+      for(let i=0;i<7;i++){
+        const d = addDays(weekStart, i);
+        const info = getCycleData(d);
+        const bg = info.entry ? info.entry.color : "#ffffff";
+        weekHtml += `
+          <div class="day-chip ${sameDay(d, selectedDate) ? 'active' : ''}" onclick="pickDate(${d.getFullYear()},${d.getMonth()},${d.getDate()})">
+            <div class="day-name">${dayNames[d.getDay()].slice(0,2)}</div>
+            <div class="day-num">${d.getDate()}</div>
+            <div class="dot" style="background:${bg}"></div>
+          </div>
+        `;
+      }
+
+      document.getElementById("screen-home").innerHTML = `
+        <div class="card hero">
+          <div class="eyebrow">Today / Selected Day</div>
+          <div class="hero-main">
+            <div>
+              <div class="hero-day">Day ${data.cycleDay}</div>
+              <div class="hero-phase">${data.phase} phase</div>
+            </div>
+            <div class="pill">${fmtDate(selectedDate)}</div>
+          </div>
+          <div class="hero-note">${entry ? entry.detail : "Neutral day"} · ${phaseInfo(data.phase)}</div>
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-label">Next start</div>
+              <div class="stat-value">${fmtDate(upcomingStart)}</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Color status</div>
+              <div class="stat-value">${entry ? entry.label : "None"}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Week view</div>
+          <div class="week-strip">${weekHtml}</div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Phase timeline</div>
+          <div class="timeline-bar">
+            <div class="phase-segment ${data.phase==='Menstrual'?'active':''}">
+              <div class="phase-name">Menstrual</div>
+              <div class="phase-days">days 1–5</div>
+            </div>
+            <div class="phase-segment ${data.phase==='Follicular'?'active':''}">
+              <div class="phase-name">Follicular</div>
+              <div class="phase-days">days 6–13</div>
+            </div>
+            <div class="phase-segment ${data.phase==='Ovulation'?'active':''}">
+              <div class="phase-name">Ovulation</div>
+              <div class="phase-days">days 14–15</div>
+            </div>
+            <div class="phase-segment ${data.phase==='Luteal'?'active':''}">
+              <div class="phase-name">Luteal</div>
+              <div class="phase-days">days 16–28</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Daily details</div>
+          <div class="detail-list">
+            <div class="detail-row">
+              <div class="detail-label">Date</div>
+              <div class="detail-value">${fmtDate(selectedDate)}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Cycle day</div>
+              <div class="detail-value">${data.cycleDay}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Phase</div>
+              <div class="detail-value">${data.phase}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Support note</div>
+              <div class="detail-value">${entry ? entry.detail : "Neutral"}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Quick actions</div>
+          <div class="actions">
+            <button class="primary" onclick="goScreen('calendar')">Open calendar</button>
+            <button class="secondary" onclick="goScreen('settings')">Change start date</button>
+          </div>
+        </div>
+      `;
+    }
+
+
+    function moonPhaseInfo(date){
+      // Simple astronomical approximation based on synodic month.
+      // Reference new moon near 2000-01-06 18:14 UTC.
+      const synodicMonth = 29.53058867;
+      const reference = Date.UTC(2000, 0, 6, 18, 14, 0);
+      const current = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
+      const daysSince = (current - reference) / 86400000;
+      let age = daysSince % synodicMonth;
+      if(age < 0) age += synodicMonth;
+
+      if (age < 1.84566) return { icon: "🌑", name: "New Moon" };
+      if (age < 5.53699) return { icon: "🌒", name: "Waxing Crescent" };
+      if (age < 9.22831) return { icon: "🌓", name: "First Quarter" };
+      if (age < 12.91963) return { icon: "🌔", name: "Waxing Gibbous" };
+      if (age < 16.61096) return { icon: "🌕", name: "Full Moon" };
+      if (age < 20.30228) return { icon: "🌖", name: "Waning Gibbous" };
+      if (age < 23.99361) return { icon: "🌗", name: "Last Quarter" };
+      if (age < 27.68493) return { icon: "🌘", name: "Waning Crescent" };
+      return { icon: "🌑", name: "New Moon" };
+    }
+
+    function buildCalendar(){
+      const year = selectedDate.getFullYear();
+      const month = selectedDate.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const totalDays = new Date(year, month + 1, 0).getDate();
+
+      let grid = "";
+      ["Su","Mo","Tu","We","Th","Fr","Sa"].forEach(d => {
+        grid += `<div class="cal-head">${d}</div>`;
+      });
+      for(let i=0;i<firstDay;i++) grid += `<div class="cal-day empty"></div>`;
+      for(let day=1; day<=totalDays; day++){
+        const date = new Date(year, month, day);
+        const info = getCycleData(date);
+        const today = new Date();
+        const isToday = date.getFullYear()===today.getFullYear() &&
+                        date.getMonth()===today.getMonth() &&
+                        date.getDate()===today.getDate();
+        const bg = info.entry ? info.entry.color : "#ffffff";
+        const text = info.entry ? info.entry.text : "#111111";
+        const moon = moonPhaseInfo(date);
+        grid += `
+          <div class="cal-day ${sameDay(date, selectedDate)?'selected':''} ${isToday?'today':''} ${info.cycleDay===1?'starting-day':''}"
+               data-date="${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}"
+               style="background:${bg};color:${text}"
+               title="${moon.name}"
+               onclick="handleCalendarTap(${year},${month},${day}, ${isToday})">
+               <span class="moon-icon" aria-hidden="true">${moon.icon}</span>
+               <span class="day-number">${day}</span>
+               ${isToday ? '<span class="today-spark" aria-label="Today">✨</span>' : ''}
+          </div>`;
+      }
+
+      const legends = legendItems.map(item => `
+        <div class="legend-item">
+          <span class="legend-swatch" style="background:${item.color}"></span>
+          <span>${item.label} · ${item.desc}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("screen-calendar").innerHTML = `
+        <div class="card">
+          <div class="section-title">${monthNames[month]} ${year}</div>
+          <div class="calendar-grid">${grid}</div>
+        </div>
+        <div class="card">
+          <div class="section-title">Legend</div>
+          <div class="legend">${legends}</div>
+        </div>
+      `;
+    }
+
+
+    function getPhaseContent(phase){
+      const content = {
+        "Menstrual": {
+          icon: "🌙",
+          range: "days 1–5",
+          explanation: "Your period starts and the uterus sheds its lining. Energy can feel lower, so rest is often helpful.",
+          food: "Focus on iron-rich meals, fluids and easy comfort foods that still feel balanced.",
+          workout: "Try walking, stretching, mobility or a lighter workout if energy feels low.",
+          mood: "Give yourself a slower pace, more sleep and less pressure."
+        },
+        "Follicular": {
+          icon: "🌱",
+          range: "days 6–13",
+          explanation: "Your body starts preparing an egg. Estrogen rises, and many people feel more energetic and focused.",
+          food: "Great time for fresh, balanced meals with protein, fiber and steady carbs.",
+          workout: "Good phase for building intensity, strength training or longer sessions.",
+          mood: "Use the energy for planning, social time and starting new things."
+        },
+        "Ovulation": {
+          icon: "🌸",
+          range: "days 14–15",
+          explanation: "An egg is released from the ovary. This is often the most energetic and social part of the cycle.",
+          food: "Keep meals simple and nourishing: protein, colorful produce and enough water.",
+          workout: "If you feel good, this can be a strong phase for higher-intensity workouts.",
+          mood: "Often a good moment for confidence, connection and visible tasks."
+        },
+        "Luteal": {
+          icon: "🔥",
+          range: "days 16–28",
+          explanation: "The body prepares for a possible pregnancy. Some people feel calmer, while others notice PMS, cravings or mood shifts.",
+          food: "Complex carbs, leafy greens, nuts, seeds and less salt or added sugar can feel steadier.",
+          workout: "Moderate exercise often feels better than pushing too hard if PMS shows up.",
+          mood: "Plan more recovery, simple routines and extra patience with cravings or mood swings."
+        }
+      };
+      return content[phase];
+    }
+
+    function buildPhaseAccordion(currentPhase){
+      const normalOrder = ["Menstrual", "Follicular", "Ovulation", "Luteal"];
+      const currentIndex = normalOrder.indexOf(currentPhase);
+      const phases = [
+        ...normalOrder.slice(currentIndex),
+        ...normalOrder.slice(0, currentIndex)
+      ];
+
+      return `
+        <div class="phase-accordion">
+          ${phases.map(phase => {
+            const p = getPhaseContent(phase);
+            const isOpen = phase === currentPhase;
+            return `
+              <div class="phase-accordion-item ${isOpen ? 'open' : ''}" data-phase-item="${phase}">
+                <button class="phase-accordion-button" type="button" onclick="togglePhaseAccordion('${phase}')">
+                  <span class="phase-meta">
+                    <span>${p.icon} ${phase}</span>
+                    <span class="phase-sub">${p.range}${phase === currentPhase ? ' · current phase' : ''}</span>
+                  </span>
+                  <span class="chev">⌄</span>
+                </button>
+                <div class="phase-accordion-content">
+                  <p class="phase-summary">${p.explanation}</p>
+                  <div class="tip-group">
+                    <div class="tip-row">
+                      <div class="tip-label">Food</div>
+                      <div class="tip-value">${p.food}</div>
+                    </div>
+                    <div class="tip-row">
+                      <div class="tip-label">Workout</div>
+                      <div class="tip-value">${p.workout}</div>
+                    </div>
+                    <div class="tip-row">
+                      <div class="tip-label">Mood</div>
+                      <div class="tip-value">${p.mood}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function togglePhaseAccordion(phase){
+      const container = document.getElementById("phaseAccordionMount");
+      if(!container) return;
+      container.querySelectorAll(".phase-accordion-item").forEach(item => {
+        item.classList.toggle("open", item.getAttribute("data-phase-item") === phase ? !item.classList.contains("open") : false);
+      });
+    }
+
+    function buildInsights(){
+      const data = getCycleData(selectedDate);
+      const nextOvulation = addDays(selectedDate, ((14 - data.cycleDay + 28) % 28) || 28);
+      const nextLuteal = addDays(selectedDate, ((16 - data.cycleDay + 28) % 28) || 28);
+      const nextStart = addDays(selectedDate, ((29 - data.cycleDay + 28) % 28) || (29 - data.cycleDay));
+      const currentPhase = getPhaseContent(data.phase);
+
+      document.getElementById("screen-insights").innerHTML = `
+        <div class="card">
+          <div class="section-title">Upcoming dates</div>
+          <div class="detail-list">
+            <div class="detail-row">
+              <div class="detail-label">Next ovulation window</div>
+              <div class="detail-value">${fmtDate(nextOvulation)}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Next luteal phase</div>
+              <div class="detail-value">${fmtDate(nextLuteal)}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Next cycle start</div>
+              <div class="detail-value">${fmtDate(nextStart)}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Cycle length</div>
+              <div class="detail-value">28 days</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Current phase</div>
+          <div class="hero-note">You are on <strong>day ${data.cycleDay}</strong> in the <strong>${data.phase}</strong> phase.</div>
+          <div class="small-note">${currentPhase.icon} ${currentPhase.range}</div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Phase details</div>
+          <div id="phaseAccordionMount">
+            ${buildPhaseAccordion(data.phase)}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSettings(){
+      const yyyy = startDate.getFullYear();
+      const mm = String(startDate.getMonth()+1).padStart(2,"0");
+      const dd = String(startDate.getDate()).padStart(2,"0");
+
+      document.getElementById("screen-settings").innerHTML = `
+        <div class="card settings-box">
+          <div class="section-title">Settings</div>
+          <label for="startDateInput">Cycle start date</label>
+          <input id="startDateInput" type="date" value="${yyyy}-${mm}-${dd}" />
+          <div class="small-note">Changing this shifts the full tracker pattern instantly.</div>
+          <div style="height:12px"></div>
+          <div class="actions">
+            <button class="primary" onclick="applyStartDate()">Apply date</button>
+            <button class="secondary" onclick="resetDate()">Reset</button>
+          </div>
+        </div>
+      `;
+    }
+
+
+    function showTodaySpark(){
+      const today = new Date();
+      const key = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+      const el = document.querySelector(`.cal-day.today[data-date="${key}"]`);
+      if(!el) return;
+      el.classList.remove("show-today-label");
+      void el.offsetWidth;
+      el.classList.add("show-today-label");
+      clearTimeout(el._sparkTimer);
+      el._sparkTimer = setTimeout(() => {
+        el.classList.remove("show-today-label");
+      }, 1400);
+    }
+
+    function handleCalendarTap(y, m, d, isToday){
+      pickDate(y, m, d);
+      if(isToday){
+        setTimeout(showTodaySpark, 20);
+      }
+    }
+
+    function renderAll(){
+      buildHome();
+      buildCalendar();
+      buildInsights();
+      buildSettings();
+    }
+
+    function goScreen(name){
+      ["home","calendar","insights","settings"].forEach(id => {
+        document.getElementById("screen-"+id).style.display = id===name ? "block" : "none";
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.screen === name);
+      });
+    }
+
+    function pickDate(y,m,d){
+      selectedDate = new Date(y,m,d);
+      loadStartDate();
+    renderAll();
+    }
+
+    function applyStartDate(){
+      const input = document.getElementById("startDateInput");
+      if(!input.value) return;
+      const [y,m,d] = input.value.split("-").map(Number);
+      startDate = new Date(y, m-1, d);
+      saveStartDate();
+      renderAll();
+      goScreen("home");
+    }
+
+    function resetDate(){
+      startDate = new Date(2026,3,2);
+      saveStartDate();
+      renderAll();
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => goScreen(btn.dataset.screen));
+    });
+
+    renderAll();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js");
+      });
+    }
+  </script>
+</body>
+</html>
